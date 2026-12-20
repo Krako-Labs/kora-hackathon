@@ -4,6 +4,18 @@
 
 Most routing tools decide which model should handle a task. KORA asks a different question first: **does this task need a remote call at all?**
 
+<br />
+
+## Find what you need
+
+- [How it works](#how-it-works) — the three execution tiers
+- [Scoring-harness contract](#scoring-harness-contract) — input, output, and remote-call constraints
+- [Build the image](#building-the-image) — prepare the bundled local model
+- [Run locally](#running-locally) — use the task-file harness
+- [Local validation](#local-validation-before-any-submission) — offline and practice checks
+
+<br />
+
 ## How it works
 
 Every task flows through three tiers. The cheapest correct path wins, and the remote model is the exception path, not the default.
@@ -33,6 +45,8 @@ Design principles:
 - **No estimator overhead.** Unlike cascade approaches that run a quality-estimator model to decide, the front-door is a direct check. There is no extra model call in the hot path.
 - **Self-contained container.** The local model weights are baked into the image at build time. Nothing is downloaded at run time.
 
+<br />
+
 ## Scoring-harness contract
 
 The container runs with no arguments:
@@ -42,6 +56,8 @@ The container runs with no arguments:
 - reads `FIREWORKS_API_KEY`, `FIREWORKS_BASE_URL`, and `ALLOWED_MODELS` from the environment
 - routes all remote calls through `FIREWORKS_BASE_URL`, with the model chosen strictly from `ALLOWED_MODELS`
 - a single failing task never crashes the run: it is recorded with an empty answer and the container still writes a complete results file and exits 0
+
+<br />
 
 ## Repository layout
 
@@ -59,6 +75,8 @@ Dockerfile
 requirements.txt
 ```
 
+<br />
+
 ## Building the image
 
 The local model weights are not committed to the repository. Download the GGUF into `models/` before building:
@@ -70,6 +88,8 @@ wget -O models/Llama-3.2-3B-Instruct-Q4_K_M.gguf \
 
 docker build -t kora-router .
 ```
+
+<br />
 
 ## Running locally
 
@@ -92,12 +112,16 @@ routes={'local': 7, 'remote': 1}
 
 An optional debug sidecar (`--debug-out` or `KORA_DEBUG_OUT`) records the route, reason, and per-task prompt/completion token split for every task.
 
+<br />
+
 ## Local validation before any submission
 
 - `eval/run_eval.py` checks the deterministic tier offline: deterministic precision, math coverage, and over-routing (deflecting a task that should escalate) with a target of zero.
 - `eval/run_practice.py` runs the published practice tasks through the full pipeline (deterministic, local with validation gate, remote escalation) and reports routes and remote token spend.
 
 No performance number is claimed until it is measured; leaderboard figures come from the AMD automated scoring run.
+
+<br />
 
 ## License
 
